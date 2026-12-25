@@ -495,6 +495,15 @@ class ThreatScanner:
             r'|\b\d+(?:[,.]\d+)*\s*(?:rupay|rupaye|rupees?|rs\.?|inr)?\s*(?:lagao|bhejo|jama karo|invest karo)\b',
             t_norm)
         caution = re.search(r'\b(?:scam awareness|how to avoid|fraud warning|fact check|debunked?|explained|never invest|do not invest|do not send|do not pay)\b', t_norm)
+        seat = re.search(r'(?:100\s*%|guaranteed|assured|direct)\s+(?:iit\s+)?(?:seat|admission)\b|\b(?:seat|admission)\s+(?:assurance|guaranteed|confirmed)\b', t)
+        fee = re.search(r'\b(?:processing|booking|registration)\s+fee\b|\bpay\s+now\b', t)
+        if seat and not (is_advisory or caution or re.search(r"\b(?:never|don't|do not)\b", t)):
+            paid = any(m and abs(m.start() - seat.start()) <= 140 for m in (fee, funding))
+            return ThreatScanner._result(
+                'HIGH' if paid else 'MEDIUM', 85 if paid else 45, 'scam',
+                'Possible admission scam', 'Assured seat claim',
+                ['Seat promise'] + (['Payment request'] if paid else []),
+                'Verify with the official admissions office before paying.', raw)
         if doubling and funding and abs(doubling.start() - funding.start()) <= 100 and not (is_advisory or caution):
             return ThreatScanner._result(
                 'HIGH', 85, 'scam', 'Possible money-doubling offer', 'Promised return with a payment request',
@@ -675,7 +684,7 @@ class WatchdogAPIHandler(SimpleHTTPRequestHandler):
                 self.wfile.write(json.dumps(data).encode('utf-8'))
             else:
                 resource = unquote(route).replace('\\', '/')
-                allowed = resource in ('/', '/index.html', '/posts.js', '/youtube_shorts_demo.html')
+                allowed = resource in ('/', '/index.html', '/posts.js', '/extension/watch.js', '/youtube_shorts_demo.html')
                 allowed = allowed or any(resource.startswith(prefix) and '..' not in resource.split('/') for prefix in ('/css/', '/js/', '/data/'))
                 if not allowed:
                     self.send_error(404)

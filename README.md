@@ -27,6 +27,7 @@ Social engineering, phishing, fake investment promises, impersonation, and misle
 
 | Component | What it does |
 | --- | --- |
+| Reel Watch | Optional browser extension for automatic Instagram Reels and YouTube Shorts caption checks. |
 | Desktop watchdog | Opt-in monitoring of active YouTube browser window titles on Windows. |
 | Risk scoring | Local phrase and rule matching, including Hindi transliteration and contextual signals. |
 | Threat alert | Surfaces high-risk indicators with evidence and review, skip, or continue actions. |
@@ -36,7 +37,22 @@ Social engineering, phishing, fake investment promises, impersonation, and misle
 
 ## Checking Shorts and Reels
 
-For YouTube Shorts, enable the Windows widget to scan eligible foreground titles. For Instagram Reels, manually paste a caption into the dashboard. The attached video is for playback only. The scanner cannot determine whether a video is genuine or a deepfake.
+### Automatic caption checks in Chrome or Edge
+
+1. Download the current main branch and extract it. The original v6 archive predates this feature.
+2. Open `chrome://extensions` or `edge://extensions`, enable Developer mode, choose **Load unpacked** and select the [extension](extension) folder.
+3. Open an Instagram Reel or YouTube Short on the desktop website. Click **FRAUDVEDA | Reel Watch** in the extensions menu. Scroll to check the next video automatically.
+4. Use **Pause video** to review a warning. Choose **Stop checks** or reload the page to end monitoring.
+
+Reel Watch uses temporary access to the selected tab. It checks visible text near the video every 800 ms on supported routes. It sends no captions to a server and keeps no history. It runs independently of the Windows widget. Page layout changes can hide captions or cause nearby text to be mistaken for a caption. If no caption is available, use **Add Reel**.
+
+### Try the admission scam demo
+
+In **Add Reel**, enter **100% seat assurance! Pay INR 5000** and optionally select a local MP4. Submit, open the feed and review the warning. Choose **Continue** for playback controls. Compare with **Exam registration fee**. The seat promise and payment request together trigger the high warning. Verify admission offers directly with the institution.
+
+Video stays in the browser for playback. The checks cover text only. They cannot read text embedded in frames, hear speech, authenticate faces, detect deepfakes or block a payment. The extension does not run inside mobile apps.
+
+Run `node --test test_reels.js` to check route restrictions, caption changes and example warnings.
 
 With the local Python service running, try **Double paise! 750 rupaye bhejo**. The scanner flags the doubling promise together with a request for a specific amount. Compare it with **Double paisa explained** to see how context changes the result. The offline demo uses separate rules.
 
@@ -140,7 +156,7 @@ These tests use curated synthetic examples; their results must not be interprete
 
 - The local API binds to `127.0.0.1:8765`; do not expose it publicly.
 - The widget starts paused and monitors only an eligible foreground YouTube window title after explicit enablement. It may request public YouTube oEmbed title/author metadata if a video ID is present.
-- It does not inspect a webpage DOM, captions, audio, private messages, credentials, or actual link destinations. It is not a browser extension.
+- The desktop widget does not inspect a webpage DOM, captions, audio, private messages, credentials, or actual link destinations. It is not a browser extension.
 - The clipboard is not monitored. Session scan history is kept in memory; some dashboard state uses browser local storage.
 - Desktop scores above 75/100 trigger a high-risk alert; scores and labels are heuristic indications for human review, never proof of fraud. The separate JavaScript demo engine uses its own thresholds.
 - False positives and missed threats are possible. The prototype is not production-ready.

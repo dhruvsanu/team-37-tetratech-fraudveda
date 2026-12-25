@@ -134,6 +134,10 @@
       position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; background: #222; z-index: 1;
     }
     video { width: 100%; height: 100%; object-fit: cover; }
+    .reel-card.local-video { display:flex; flex-direction:column; padding:0; }
+    .local-video .video-container { position:relative; flex:1; min-height:0; background:#050912; }
+    .local-video video { object-fit:contain; position:absolute; inset:0; }
+    .local-video .post-info { width:100%; max-height:30%; overflow:auto; background:#101927; }
     .video-placeholder { color: #888; font-size: 13px; text-align: center; padding: 20px; }
     .post-info {
       position: relative; z-index: 2; background: linear-gradient(transparent, rgba(0,0,0,0.95)); padding: 14px; border-radius: 8px;
@@ -466,6 +470,7 @@
       cursor: pointer;
     }
   </style>
+  <script src="extension/watch.js"></script>
 </head>
 <body>
 
@@ -924,6 +929,13 @@
 
       let text = (post.post_text || "").toLowerCase();
 
+      const local = window.assessReel?.(text);
+      if (local && (local.high || local.title.startsWith('Seat promise'))) {
+        return { level: local.high ? 'HIGH' : 'MEDIUM', category: 'scam',
+          score: local.high ? 85 : 45, scam_type: local.title, trick_used: local.title,
+          suggested_action: local.detail, reasons: [local.title, local.detail] };
+      }
+
       // Synonyms and phrase normalization for English & Hinglish scam triggers
       const phraseNormalizations = [
         [/\b(?:how\s+to\s+)?double\s+(?:your\s+|my\s+)?money\b/i, 'paise double guarantee'],
@@ -1031,6 +1043,7 @@
     let pendingTargetUrl = "https://example.com";
 
     function switchTab(tab) {
+      document.querySelectorAll('#feedContainer video').forEach(v => v.pause());
       document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
       const homeScreen = document.getElementById('homeScreen');
       const addScreen = document.getElementById('addScreen');
@@ -1048,6 +1061,7 @@
       if (tab === 'home' || tab === 'feed') {
         if (homeScreen) homeScreen.style.display = 'block';
         renderFeed();
+        feedContainer.scrollTop = 0;
         setTimeout(() => handleFeedScroll(), 150);
       } else if (tab === 'add') {
         if (addScreen) addScreen.style.display = 'block';
@@ -1074,8 +1088,8 @@
         if (post.link) {
           linkHtml = `
             <div>
-              <button class="suspicious-link-btn" onclick="openLinkWarning('${post.link}')">
-                🔗 Suspect Link: ${post.link.replace('https://', '')}
+              <button class="suspicious-link-btn">
+                🔗 Suspect Link: ${escapeHtml(post.link)}
               </button>
             </div>
           `;
@@ -1083,15 +1097,12 @@
 
         card.innerHTML = `
           <div class="video-container">
-            <video src="${post.video_file || ''}" loop playsinline onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"></video>
-            <div class="video-placeholder" style="${post.video_file ? 'display:none;' : 'display:block;'}">
-              🎬 <b>${post.video_file ? post.video_file : 'Reel Video'}</b><br><small>(Player Active)</small>
-            </div>
+            <div class="video-placeholder">Caption sample &middot; No video attached</div>
           </div>
           <div class="post-info">
             <div class="author">@${escapeHtml(post.account_id)} • <small>${escapeHtml(post.location || "India")}</small></div>
             <div class="caption">${escapeHtml(post.post_text)}</div>
-            <div class="tags">${(post.hashtags || []).join(' ')}</div>
+            <div class="tags">${(post.hashtags || []).map(escapeHtml).join(' ')}</div>
             ${linkHtml}
           </div>
 
@@ -1107,6 +1118,17 @@
             </div>
           </div>
         `;
+        const linkButton = card.querySelector('.suspicious-link-btn');
+        if (linkButton) linkButton.onclick = () => openLinkWarning(post.link);
+        if (post.video_file) {
+          card.classList.add('local-video');
+          const player = document.createElement('video');
+          player.controls = player.playsInline = player.loop = true;
+          player.preload = 'metadata';
+          player.onerror = () => player.replaceWith('Playback unavailable. Try MP4 with H.264 video.');
+          player.src = post.video_file;
+          card.querySelector('.video-placeholder').replaceWith(player);
+        }
         feedContainer.appendChild(card);
       });
     }
@@ -1152,6 +1174,9 @@
       const cardHeight = feedContainer.clientHeight || 1;
       const currentIndex = Math.round(scrollY / cardHeight);
       
+      [...feedContainer.children].forEach((card, index) => {
+        if (index !== currentIndex) card.querySelector('video')?.pause();
+      });
       updateReelCounter(currentIndex + 1);
 
       const targetPost = livePosts[currentIndex];
@@ -1182,7 +1207,7 @@
         if (overlay && warningText) {
           if (result.level === "MEDIUM" || result.level === "HIGH") {
             warningText.innerHTML = `Detected: <b>${result.category.toUpperCase()} (${result.level})</b><br><small>Score: ${result.score}/100<br>Wajah: ${result.reasons.join(', ')}</small>`;
-            overlay.style.display = 'flex';
+            if (!overlay.dataset.dismissed) overlay.style.display = 'flex';
           }
         }
 
@@ -1201,7 +1226,7 @@
 
     window.continueViewing = function(postId) {
       const overlay = document.getElementById('overlay-' + postId);
-      if (overlay) overlay.style.display = 'none';
+      if (overlay) { overlay.dataset.dismissed = '1'; overlay.style.display = 'none'; }
     };
 
     // Human Review Modal Logic
@@ -1234,7 +1259,7 @@
             ${levelBadge}
           </div>
           <div style="color:#e5e7eb; font-size:13px; margin-bottom:8px; font-style:italic;">"${escapeHtml(post.post_text)}"</div>
-          <div style="font-size:11px; color:#9ca3af;">Hashtags: ${(post.hashtags || []).join(' ')} • Time: ${post.time}</div>
+          <div style="font-size:11px; color:#9ca3af;">Hashtags: ${(post.hashtags || []).map(escapeHtml).join(' ')} • Time: ${post.time}</div>
         </div>
 
         <div style="margin-bottom:12px;">
@@ -1302,7 +1327,7 @@
       const videoInput = document.getElementById('newVideoFile');
       const resultBox = document.getElementById('checkResult');
 
-      if (!caption) { alert("Caption likhna zaroori hai!"); return; }
+      if (!caption) { alert("Enter a caption to scan."); return; }
 
       let aiResult;
       try {
@@ -1349,6 +1374,7 @@
         is_live: false
       };
 
+      videoInput.value = '';
       livePosts.unshift(newPost);
       renderFeed();
       renderDashboard();
@@ -1418,7 +1444,7 @@
                 </span>
               </div>
               <div class="alert-desc">${escapeHtml(post.post_text)}</div>
-              ${post.link ? `<div style="font-size:11px; color:#fca5a5; margin-bottom:6px;">🔗 Link: <b>${post.link}</b></div>` : ''}
+              ${post.link ? `<div style="font-size:11px; color:#fca5a5; margin-bottom:6px;">🔗 Link: <b>${escapeHtml(post.link)}</b></div>` : ''}
               <div style="font-size:11px; color:#9ca3af; margin-bottom:6px;">
                 <b>Wajah:</b> ${res.reasons.join(', ')}
               </div>

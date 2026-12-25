@@ -8,6 +8,13 @@ from watchdog_widget import LIVE_DATA_STORE, ThreatScanner, record_scan
 
 
 class SignalScoringTests(unittest.TestCase):
+    def test_admission_lure(self):
+        self.assertEqual(ThreatScanner.scan('100% seat assurance')['level'], 'MEDIUM')
+        for title in ('100% seat assurance! Pay INR 5000', 'Guaranteed IIT admission - processing fee'):
+            self.assertEqual(ThreatScanner.scan(title)['level'], 'HIGH')
+        for title in ('Registration fee for the university exam', 'Fraud warning: guaranteed admission, pay 5000'):
+            self.assertNotEqual(ThreatScanner.scan(title)['level'], 'HIGH')
+
     def test_doubling_offer_requires_supporting_evidence(self):
         for title in ("1000 rupay lagao 2000 wapas pao scheme double paisa - YouTube",
                       "Double paise! 750 rupaye bhejo", "Invest INR 2300 for double cash"):
