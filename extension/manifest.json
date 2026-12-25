@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "FRAUDVEDA | Reel Watch",
+  "version": "1.0.0",
+  "description": "Click to toggle local caption checks for Instagram Reels and YouTube Shorts in this tab.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_title": "Toggle FRAUDVEDA caption checks in this tab"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  }
+}
