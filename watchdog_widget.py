@@ -488,6 +488,18 @@ class ThreatScanner:
         is_info = any(re.search(p, t) for p in INFO_NEWS_MODIFIERS)
 
         signal_score, signal_reasons = ThreatScanner._signal_score(t_norm)
+        # A quoted slogan alone is weak evidence. Require a nearby funding prompt.
+        doubling = re.search(r'\bdouble\s+(?:your\s+)?(?:paisa|paise|pese|cash|money)\b', t_norm)
+        funding = re.search(
+            r'\b(?:invest|send|pay|deposit)\s+(?:(?:rs\.?|inr)\s*)?[₹$]?\s*\d+'
+            r'|\b\d+(?:[,.]\d+)*\s*(?:rupay|rupaye|rupees?|rs\.?|inr)?\s*(?:lagao|bhejo|jama karo|invest karo)\b',
+            t_norm)
+        caution = re.search(r'\b(?:scam awareness|how to avoid|fraud warning|fact check|debunked?|explained|never invest|do not invest|do not send|do not pay)\b', t_norm)
+        if doubling and funding and abs(doubling.start() - funding.start()) <= 100 and not (is_advisory or caution):
+            return ThreatScanner._result(
+                'HIGH', 85, 'scam', 'Possible money-doubling offer', 'Promised return with a payment request',
+                ['Money-doubling promise', 'Request to send or invest a specific amount'],
+                'Pause before paying. Verify the offer independently.', raw)
         if signal_score > 75:
             category = 'tension' if any('Threat' in reason or 'intimidation' in reason for reason in signal_reasons) else 'scam'
             joined_text = t_norm.lower()
@@ -521,7 +533,7 @@ class ThreatScanner:
 
         # 3. Informational / News / How-To without predatory scam demand is 100% SAFE
         if is_info and not has_action:
-            return ThreatScanner._safe_result("Verified educational/news content.")
+            return ThreatScanner._safe_result("Possible informational context. Authenticity has not been verified.")
 
         # Match local dataset rules only after the stronger contextual patterns.
         best_match = None
@@ -590,7 +602,7 @@ class ThreatScanner:
             "level": "SAFE",
             "score": 10,
             "category": "safe",
-            "scam_type": "Normal Content / Safe",
+            "scam_type": "No strong text signal",
             "trick_used": "None",
             "reasons": [reason or "No configured threat pattern matched. This does not verify that content is safe."],
             "suggested_action": "Review independently if the content makes a consequential claim.",

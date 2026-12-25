@@ -34,6 +34,12 @@ Social engineering, phishing, fake investment promises, impersonation, and misle
 | Demo data | Includes a curated 60-entry SKIT004 rule dataset and synthetic sample posts. |
 | Companion demo | Includes a YouTube Shorts-inspired demonstration page and a chatbot interface. |
 
+## Checking Shorts and Reels
+
+For YouTube Shorts, enable the Windows widget to scan eligible foreground titles. For Instagram Reels, manually paste a caption into the dashboard. The attached video is for playback only. The scanner cannot determine whether a video is genuine or a deepfake.
+
+With the local Python service running, try **Double paise! 750 rupaye bhejo**. The scanner flags the doubling promise together with a request for a specific amount. Compare it with **Double paisa explained** to see how context changes the result. The offline demo uses separate rules.
+
 ## Architecture
 
 ```mermaid
@@ -97,7 +103,7 @@ Use the dashboard to inspect synthetic posts, try the scan interface, and review
 .\STOP_FRAUDVEDA.bat
 ```
 
-The original submitted package is preserved as [FraudVeda-fixed-v6.zip](FraudVeda-fixed-v6.zip); cloning the repository no longer requires extracting it.
+For the latest scanner and tests, use the main branch. The original submitted package is preserved as [FraudVeda-fixed-v6.zip](FraudVeda-fixed-v6.zip); cloning the repository no longer requires extracting it.
 
 ## Repository structure
 

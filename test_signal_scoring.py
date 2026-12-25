@@ -8,6 +8,22 @@ from watchdog_widget import LIVE_DATA_STORE, ThreatScanner, record_scan
 
 
 class SignalScoringTests(unittest.TestCase):
+    def test_doubling_offer_requires_supporting_evidence(self):
+        for title in ("1000 rupay lagao 2000 wapas pao scheme double paisa - YouTube",
+                      "Double paise! 750 rupaye bhejo", "Invest INR 2300 for double cash"):
+            with self.subTest(title=title):
+                result = ThreatScanner.scan(title)
+                self.assertGreater(result["score"], 75)
+                self.assertIn("Money-doubling promise", result["reasons"])
+                self.assertEqual(result["evidence"], title)
+
+    def test_quoted_slogans_and_normal_payments(self):
+        for title in ("Double paisa explained", "Pay 500 for a concert ticket",
+                      "Fraud warning: 750 rupaye bhejo for double paise",
+                      "Do not invest 500 for double paisa", "Double paisa"):
+            with self.subTest(title=title):
+                self.assertLessEqual(ThreatScanner.scan(title)["score"], 75)
+
     def test_combined_scam_signals_cross_high_risk_threshold(self):
         samples = [
             "Bank officer: aapka account band ho jayega, abhi OTP bataiye",
